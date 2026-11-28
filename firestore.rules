@@ -1,0 +1,117 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0 / Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Global Hardened Primitives
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Strict verified site-owner gate (zero DB reads; blocks unverified email spoofing)
+    function isVerifiedOwner() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'imbijaypal016@gmail.com';
+    }
+
+    // Pillar 2: Validation Blueprint verbatim-synchronized with firebase-blueprint.json
+    function isValidVisitorConsent(data) {
+      let allowedKeys = [
+        'decision',
+        'visitorName',
+        'ip',
+        'city',
+        'region',
+        'country',
+        'countryCode',
+        'isp',
+        'deviceName',
+        'deviceType',
+        'os',
+        'browser',
+        'screenResolution',
+        'timezone',
+        'language',
+        'referrer',
+        'landingPath',
+        'userAgent',
+        'createdAt'
+      ];
+
+      return data.keys().hasAll(allowedKeys)
+        && data.keys().hasOnly(allowedKeys)
+        && data.decision is string
+        && data.decision.size() <= 16
+        && data.decision in ['accepted', 'rejected']
+        && data.visitorName is string
+        && data.visitorName.size() <= 80
+        && data.ip is string
+        && data.ip.size() <= 64
+        && data.city is string
+        && data.city.size() <= 80
+        && data.region is string
+        && data.region.size() <= 80
+        && data.country is string
+        && data.country.size() <= 80
+        && data.countryCode is string
+        && data.countryCode.size() <= 8
+        && data.isp is string
+        && data.isp.size() <= 120
+        && data.deviceName is string
+        && data.deviceName.size() <= 100
+        && data.deviceType is string
+        && data.deviceType.size() <= 24
+        && data.deviceType in ['Desktop', 'Mobile', 'Tablet', 'Bot', 'Unknown', 'Redacted']
+        && data.os is string
+        && data.os.size() <= 64
+        && data.browser is string
+        && data.browser.size() <= 64
+        && data.screenResolution is string
+        && data.screenResolution.size() <= 32
+        && data.timezone is string
+        && data.timezone.size() <= 64
+        && data.language is string
+        && data.language.size() <= 32
+        && data.referrer is string
+        && data.referrer.size() <= 256
+        && data.landingPath is string
+        && data.landingPath.size() <= 128
+        && data.userAgent is string
+        && data.userAgent.size() <= 320
+        && data.createdAt is timestamp;
+    }
+
+    // Collection: /visitor_consents/{consentId}
+    match /visitor_consents/{consentId} {
+      // Public site visitors may append a single strictly validated consent record
+      // with server-enforced timestamp integrity (no shadow fields, no oversized strings).
+      allow create: if isValidId(consentId)
+        && isValidVisitorConsent(incoming())
+        && incoming().createdAt == request.time;
+
+      // Immutable append-only audit log: updates are never permitted.
+      allow update: if false;
+
+      // Strict PII isolation: only the verified site owner may read, list, or delete records.
+      allow get: if isVerifiedOwner() && isValidId(consentId);
+      allow list: if isVerifiedOwner();
+      allow delete: if isVerifiedOwner() && isValidId(consentId);
+    }
+  }
+}

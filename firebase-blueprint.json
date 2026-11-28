@@ -1,0 +1,137 @@
+{
+  "entities": {
+    "VisitorConsentRecord": {
+      "title": "VisitorConsentRecord",
+      "description": "Audit log of a portfolio visitor's cookie consent decision along with IP, approximate geolocation, device metadata, and optional visitor-supplied name (redacted when rejected).",
+      "type": "object",
+      "properties": {
+        "decision": {
+          "type": "string",
+          "enum": ["accepted", "rejected"],
+          "maxLength": 16,
+          "description": "Whether the visitor accepted or rejected cookies."
+        },
+        "visitorName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional name voluntarily entered by the visitor (empty string if omitted)."
+        },
+        "ip": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Client IP address observed by the server, or redacted marker when rejected."
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Approximate city derived from IP geolocation, or redacted marker."
+        },
+        "region": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Approximate state or region derived from IP geolocation."
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Approximate country derived from IP geolocation."
+        },
+        "countryCode": {
+          "type": "string",
+          "maxLength": 8,
+          "description": "Two-letter ISO country code or empty string."
+        },
+        "isp": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Internet service provider or network organization name."
+        },
+        "deviceName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Parsed device model or platform label (e.g. MacBook / Mac, Pixel 8, Windows PC)."
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["Desktop", "Mobile", "Tablet", "Bot", "Unknown", "Redacted"],
+          "maxLength": 24,
+          "description": "Device form factor category."
+        },
+        "os": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Operating system name and version."
+        },
+        "browser": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Browser engine/family and major version."
+        },
+        "screenResolution": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Viewport/screen resolution string (e.g. 1440x900)."
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "IANA timezone reported by the browser (e.g. Asia/Kolkata)."
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Primary browser locale (e.g. en-US)."
+        },
+        "referrer": {
+          "type": "string",
+          "maxLength": 256,
+          "description": "Referring URL or Direct."
+        },
+        "landingPath": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Site path where consent was recorded."
+        },
+        "userAgent": {
+          "type": "string",
+          "maxLength": 320,
+          "description": "Truncated raw User-Agent string (redacted when rejected)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server-generated Firestore timestamp validated against request.time."
+        }
+      },
+      "required": [
+        "decision",
+        "visitorName",
+        "ip",
+        "city",
+        "region",
+        "country",
+        "countryCode",
+        "isp",
+        "deviceName",
+        "deviceType",
+        "os",
+        "browser",
+        "screenResolution",
+        "timezone",
+        "language",
+        "referrer",
+        "landingPath",
+        "userAgent",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/visitor_consents/{consentId}": {
+      "schema": {
+        "$ref": "#/entities/VisitorConsentRecord"
+      },
+      "description": "Append-only visitor cookie consent records writable by site visitors with strict schema validation and readable/deletable exclusively by the verified site owner."
+    }
+  }
+}
