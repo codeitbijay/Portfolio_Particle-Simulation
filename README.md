@@ -1,5 +1,8 @@
 # Portfolio — Interactive Particle Simulation
 
+Checkout the live link of this website: https://bijaypalportfolio.ai.studio/
+**Note* Please do accept the cookies it helps me to track/trace who is actually visiting this website.**
+
 An interactive, physics-driven particle simulation web application built for my personal portfolio. Designed with modern web technologies, featuring real-time rendering, backend server support, and Firebase integration.
 
 ---
